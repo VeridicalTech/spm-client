@@ -8,7 +8,9 @@ on:
 
 jobs:
   pytest:
-    runs-on: ubuntu-latest
+    # ubuntu-latest is 26.04, which has no Python 3.9 build in the
+    # setup-python manifest; the floor in pyproject.toml is 3.9.
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
