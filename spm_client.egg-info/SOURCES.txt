@@ -1,0 +1,13 @@
+LICENSE
+LICENSE-HISTORY.md
+README.md
+pyproject.toml
+spm_client/__init__.py
+spm_client/evidence.py
+spm_client/integrations.py
+spm_client/memory.py
+spm_client.egg-info/PKG-INFO
+spm_client.egg-info/SOURCES.txt
+spm_client.egg-info/dependency_links.txt
+spm_client.egg-info/requires.txt
+spm_client.egg-info/top_level.txt

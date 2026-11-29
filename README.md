@@ -3,8 +3,8 @@
 Python client for SPM: the hosted memory plane, the OpenAI-compatible gateway,
 and offline verification of the evidence handles a recall returns.
 
-**Status**: pre-release. PyPI publishing is blocked by `LEGAL_RELEASE_BLOCKER`
-until legal sign-off; install from a checkout.
+**Status**: pre-release. PyPI publishing waits on legal sign-off; install from a
+checkout.
 
 ## Install
 
@@ -143,7 +143,7 @@ pip install ".[dev]"
 python -m pytest client_tests -q
 ```
 
-The repository suite (`tests/`) runs the client's tests too, against the source
-tree in this directory. The client's own directory is named `client_tests` rather
-than `tests` on purpose: the repository already has a `tests` namespace, and a
-second `tests` package inside a directory that goes on `sys.path` shadows it.
+The client's own directory is named `client_tests` rather than `tests` on
+purpose: the private repository that builds this client already has a `tests`
+namespace, and a second `tests` package inside a directory that goes on
+`sys.path` shadows it. CI runs the same command on push.
