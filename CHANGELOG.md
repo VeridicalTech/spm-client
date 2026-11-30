@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.3 — pre-release
+
+- Fixed the async client: its default retry sleep was the sync helper, so
+  `await`ing it raised `TypeError` on the first retried call.
+
 ## 0.2.2 — pre-release
 
 - `RecallResult.memory_state` exposes what the memory plane did (`recalled` or

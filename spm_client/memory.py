@@ -20,6 +20,7 @@ rejection is never retried.
 """
 from __future__ import annotations
 
+import asyncio
 import json
 import random
 import time
@@ -282,12 +283,20 @@ def decode_json_response(response: Any, what: str) -> dict[str, Any]:
     return payload
 
 
-def _sleep_for(attempt: int, config: SPMConfig, retry_after: float | None) -> None:
+def _delay_for(attempt: int, config: SPMConfig, retry_after: float | None) -> float:
     if retry_after is not None:
         delay = min(retry_after, config.backoff_cap_seconds)
     else:
         delay = min(config.backoff_seconds * (2**attempt), config.backoff_cap_seconds)
-    time.sleep(delay * (0.5 + random.random() / 2))
+    return delay * (0.5 + random.random() / 2)
+
+
+def _sleep_for(attempt: int, config: SPMConfig, retry_after: float | None) -> None:
+    time.sleep(_delay_for(attempt, config, retry_after))
+
+
+async def _async_sleep_for(attempt: int, config: SPMConfig, retry_after: float | None) -> None:
+    await asyncio.sleep(_delay_for(attempt, config, retry_after))
 
 
 class AsyncSPMMemoryClient:
@@ -301,7 +310,7 @@ class AsyncSPMMemoryClient:
         sleep: Any = None,
     ) -> None:
         self._config = config
-        self._sleep = sleep or _sleep_for
+        self._sleep = sleep or _async_sleep_for
         self._counter = 0
         self._client = httpx.AsyncClient(
             timeout=httpx.Timeout(config.timeout_seconds),
