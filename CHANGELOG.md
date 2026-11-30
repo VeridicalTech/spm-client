@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `EvidenceRef.console_url` carries the console link for a source.
+
 ## 0.2.3 — pre-release
 
 - Fixed the async client: its default retry sleep was the sync helper, so

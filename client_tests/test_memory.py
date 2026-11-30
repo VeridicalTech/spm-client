@@ -31,6 +31,13 @@ def test_recalled_result_carries_its_refs():
     assert [(ref.source_id, ref.read_token) for ref in result.evidence] == [("src-1", "tok-1")]
 
 
+def test_console_url_travels_with_the_ref():
+    result = _to_recall(
+        {"evidence_refs": [{"source_id": "s", "read_token": "t", "console_url": "https://app.spmos.ai/sources?q=s"}]}
+    )
+    assert result.evidence[0].console_url == "https://app.spmos.ai/sources?q=s"
+
+
 def test_missing_state_is_empty_not_unknown_keyword():
     result = _to_recall({"answer": "", "evidence_refs": []})
     assert result.memory_state == ""

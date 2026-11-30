@@ -85,6 +85,8 @@ class EvidenceRef:
 
     source_id: str
     read_token: str
+    # Console URL for this source, for handing the human back to it.
+    console_url: str = ""
     raw: Mapping[str, Any] = field(default_factory=dict)
 
 
@@ -238,6 +240,7 @@ def _to_recall(payload: Mapping[str, Any]) -> RecallResult:
                 EvidenceRef(
                     source_id=str(item.get("source_id", "")),
                     read_token=str(item.get("read_token", "")),
+                    console_url=str(item.get("console_url", "")),
                     raw=dict(item),
                 )
             )
