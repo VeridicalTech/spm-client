@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "spm-client"
-version = "0.2.1"
+version = "0.2.2"
 description = "SPM client: hosted memory plane (remember/recall/read/delete/status), request receipts, the OpenAI-compatible gateway, and offline verification of signed evidence."
 readme = "README.md"
 requires-python = ">=3.9"

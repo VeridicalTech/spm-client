@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.2 — pre-release
+
+- `RecallResult.memory_state` exposes what the memory plane did (`recalled` or
+  `empty`) instead of leaving it in `raw`.
+
 ## 0.2.1 — pre-release
 
 - Added tested `patch_openai`, `patch_anthropic`, and `auto` helpers.

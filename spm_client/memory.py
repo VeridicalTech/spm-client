@@ -92,11 +92,16 @@ class RecallResult:
     answer: str
     status: str
     evidence: tuple[EvidenceRef, ...]
+    # What the memory plane did: "recalled" or "empty". Typed because the
+    # alternative is digging into raw, and an empty result with no stated
+    # state reads as a bug on the caller's side.
+    memory_state: str = ""
     raw: Mapping[str, Any] = field(default_factory=dict)
 
     @property
     def supported(self) -> bool:
         return self.status == "supported"
+
 
 
 @dataclass(frozen=True)
@@ -241,6 +246,7 @@ def _to_recall(payload: Mapping[str, Any]) -> RecallResult:
         answer=str(payload.get("answer", "")),
         status=status,
         evidence=tuple(refs),
+        memory_state=str(payload.get("memory_state", "")),
         raw=dict(payload),
     )
 
