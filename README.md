@@ -56,6 +56,22 @@ Also available: `lesson_list`, `skill_list`, `skill_create`, `skill_publish`,
 `agent_heartbeat`, `agent_list`, `artifact_add`, `case_timeline`, `usage`.
 They need the matching key scopes (read, write, audit or usage).
 
+The REST data plane has helpers for the endpoints the MCP tools do not cover:
+
+```python
+spm.list_sources(state="active")            # lifecycle state and capture origin
+spm.edit_source("src-1", text="corrected")  # previous body stays a version
+spm.feedback("src-1", useful=True)
+spm.export_partition("deals")
+spm.import_bundle(bundle)
+spm.wipe_partition("deals")
+spm.subscribe_events("https://hooks.example/spm", ["recall"])
+```
+
+`GET /v2/sources` reports `origin` (`proxy`, `ingest`, `mcp`). An existing but
+empty partition answers `424 PARTITION_EMPTY`; `424 NO_READY_EVIDENCE` means
+extraction is unfinished.
+
 ## Gateway (chat)
 
 ```python

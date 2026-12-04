@@ -2,7 +2,10 @@
 
 ## Unreleased
 
-
+- REST data-plane helpers with no MCP counterpart: `list_sources`,
+  `edit_source`, `feedback`, `export_partition`, `import_bundle`,
+  `wipe_partition`, `subscribe_events`, `list_event_subscriptions`,
+  `unsubscribe_events` (sync and async)
 - `EvidenceRef.console_url` carries the console link for a source.
 
 ## 0.3.0 — 2026-12-04

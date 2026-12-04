@@ -435,6 +435,33 @@ class AsyncSPMMemoryClient:
         query = f"?limit={int(limit)}" + (f"&cursor={cursor}" if cursor else "")
         return await self._gateway_get(f"/v1/spm/requests{query}", "receipt list")
 
+    async def _data_plane(
+        self, method: str, path: str, what: str, body: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
+        last: SPMError | None = None
+        for attempt in range(self._config.max_attempts):
+            try:
+                response = await self._client.request(
+                    method, f"{self._config.gateway_url.rstrip('/')}{path}", json=body
+                )
+            except httpx.TimeoutException as exc:
+                last = SPMError("timeout", f"{what}: request timed out")
+                last.__cause__ = exc
+            except httpx.HTTPError as exc:
+                last = SPMError("unavailable", f"{what}: transport failure {type(exc).__name__}")
+                last.__cause__ = exc
+            else:
+                try:
+                    return decode_json_response(response, what)
+                except SPMError as error:
+                    if error.category not in RETRYABLE_CATEGORIES:
+                        raise
+                    last = error
+            if attempt + 1 < self._config.max_attempts:
+                await self._sleep(attempt, self._config, last.retry_after if last else None)
+        assert last is not None
+        raise last
+
     async def _gateway_get(self, path: str, what: str) -> dict[str, Any]:
         last: SPMError | None = None
         for attempt in range(self._config.max_attempts):
@@ -539,6 +566,79 @@ class AsyncSPMMemoryClient:
             "scopes": list(scopes), "user_partition": self._partition(user_partition),
             "ttl_seconds": ttl_seconds, "depth": depth, "team_id": team_id,
         })
+
+    async def list_sources(
+        self,
+        *,
+        state: str = "",
+        limit: int = 50,
+        offset: int = 0,
+        user_partition: str | None = None,
+    ) -> dict[str, Any]:
+        query = [f"limit={int(limit)}", f"offset={int(offset)}"]
+        if state:
+            query.append(f"state={state}")
+        partition = self._partition(user_partition)
+        if partition:
+            query.append(f"user_partition={partition}")
+        return await self._data_plane("GET", "/v2/sources?" + "&".join(query), "source list")
+
+    async def edit_source(
+        self, source_id: str, *, text: str | None = None, topic: str | None = None
+    ) -> dict[str, Any]:
+        body: dict[str, Any] = {}
+        if text is not None:
+            body["text"] = text
+        if topic is not None:
+            body["topic"] = topic
+        return await self._data_plane("PATCH", f"/v2/sources/{source_id}", f"source {source_id}", body)
+
+    async def feedback(
+        self,
+        source_id: str,
+        *,
+        useful: bool,
+        note: str = "",
+        user_partition: str | None = None,
+    ) -> dict[str, Any]:
+        return await self._data_plane(
+            "POST",
+            "/v2/feedback",
+            "feedback",
+            {
+                "source_id": source_id,
+                "useful": useful,
+                "note": note,
+                "user_partition": self._partition(user_partition),
+            },
+        )
+
+    async def export_partition(self, partition: str) -> dict[str, Any]:
+        return await self._data_plane("POST", f"/v2/partitions/{partition}/export", "partition export")
+
+    async def import_bundle(
+        self, bundle: dict[str, Any], *, user_partition: str | None = None
+    ) -> dict[str, Any]:
+        return await self._data_plane(
+            "POST",
+            "/v2/import",
+            "bundle import",
+            {"bundle": bundle, "user_partition": self._partition(user_partition)},
+        )
+
+    async def wipe_partition(self, partition: str) -> dict[str, Any]:
+        return await self._data_plane("POST", f"/v2/partitions/{partition}/wipe", "partition wipe")
+
+    async def subscribe_events(self, url: str, events: Sequence[str]) -> dict[str, Any]:
+        return await self._data_plane(
+            "POST", "/v2/events/subscriptions", "event subscription", {"url": url, "events": list(events)}
+        )
+
+    async def list_event_subscriptions(self) -> dict[str, Any]:
+        return await self._data_plane("GET", "/v2/events/subscriptions", "subscription list")
+
+    async def unsubscribe_events(self, identifier: str) -> dict[str, Any]:
+        return await self._data_plane("DELETE", f"/v2/events/subscriptions/{identifier}", "unsubscribe")
 
     async def usage(self) -> dict[str, Any]:
         return await self.call("usage", {})
@@ -676,6 +776,117 @@ class SPMMemoryClient:
     def list_receipts(self, *, cursor: str | None = None, limit: int = 50) -> dict[str, Any]:
         query = f"?limit={int(limit)}" + (f"&cursor={cursor}" if cursor else "")
         return self._gateway_get(f"/v1/spm/requests{query}", "receipt list")
+
+    def _data_plane(
+        self, method: str, path: str, what: str, body: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
+        """Call the REST data plane (`/v2`), which the MCP tools wrap.
+
+        Same retry and error mapping as the tool calls; the endpoints here are
+        the ones with no MCP counterpart (source edits, feedback, partition
+        export/wipe, event subscriptions).
+        """
+        last: SPMError | None = None
+        for attempt in range(self._config.max_attempts):
+            try:
+                response = self._client.request(
+                    method, f"{self._config.gateway_url.rstrip('/')}{path}", json=body
+                )
+            except httpx.TimeoutException as exc:
+                last = SPMError("timeout", f"{what}: request timed out")
+                last.__cause__ = exc
+            except httpx.HTTPError as exc:
+                last = SPMError("unavailable", f"{what}: transport failure {type(exc).__name__}")
+                last.__cause__ = exc
+            else:
+                try:
+                    return decode_json_response(response, what)
+                except SPMError as error:
+                    if error.category not in RETRYABLE_CATEGORIES:
+                        raise
+                    last = error
+            if attempt + 1 < self._config.max_attempts:
+                self._sleep(attempt, self._config, last.retry_after if last else None)
+        assert last is not None
+        raise last
+
+    def list_sources(
+        self,
+        *,
+        state: str = "",
+        limit: int = 50,
+        offset: int = 0,
+        user_partition: str | None = None,
+    ) -> dict[str, Any]:
+        """Live sources in scope, with `state` and the capture `origin`."""
+        query = [f"limit={int(limit)}", f"offset={int(offset)}"]
+        if state:
+            query.append(f"state={state}")
+        partition = self._partition(user_partition)
+        if partition:
+            query.append(f"user_partition={partition}")
+        return self._data_plane("GET", "/v2/sources?" + "&".join(query), "source list")
+
+    def edit_source(
+        self, source_id: str, *, text: str | None = None, topic: str | None = None
+    ) -> dict[str, Any]:
+        """Correct a source in place; the previous body stays as a version."""
+        body: dict[str, Any] = {}
+        if text is not None:
+            body["text"] = text
+        if topic is not None:
+            body["topic"] = topic
+        return self._data_plane("PATCH", f"/v2/sources/{source_id}", f"source {source_id}", body)
+
+    def feedback(
+        self,
+        source_id: str,
+        *,
+        useful: bool,
+        note: str = "",
+        user_partition: str | None = None,
+    ) -> dict[str, Any]:
+        """Record whether an evidence item helped."""
+        return self._data_plane(
+            "POST",
+            "/v2/feedback",
+            "feedback",
+            {
+                "source_id": source_id,
+                "useful": useful,
+                "note": note,
+                "user_partition": self._partition(user_partition),
+            },
+        )
+
+    def export_partition(self, partition: str) -> dict[str, Any]:
+        """Export every source in one partition as a checksummed bundle."""
+        return self._data_plane("POST", f"/v2/partitions/{partition}/export", "partition export")
+
+    def import_bundle(self, bundle: dict[str, Any], *, user_partition: str | None = None) -> dict[str, Any]:
+        """Load an export bundle; ids get a tag so a re-import is safe."""
+        return self._data_plane(
+            "POST",
+            "/v2/import",
+            "bundle import",
+            {"bundle": bundle, "user_partition": self._partition(user_partition)},
+        )
+
+    def wipe_partition(self, partition: str) -> dict[str, Any]:
+        """Delete every source in one partition, leaving siblings alone."""
+        return self._data_plane("POST", f"/v2/partitions/{partition}/wipe", "partition wipe")
+
+    def subscribe_events(self, url: str, events: Sequence[str]) -> dict[str, Any]:
+        """Subscribe a webhook to lifecycle events (needs `audit`)."""
+        return self._data_plane(
+            "POST", "/v2/events/subscriptions", "event subscription", {"url": url, "events": list(events)}
+        )
+
+    def list_event_subscriptions(self) -> dict[str, Any]:
+        return self._data_plane("GET", "/v2/events/subscriptions", "subscription list")
+
+    def unsubscribe_events(self, identifier: str) -> dict[str, Any]:
+        return self._data_plane("DELETE", f"/v2/events/subscriptions/{identifier}", "unsubscribe")
 
     def _gateway_get(self, path: str, what: str) -> dict[str, Any]:
         last: SPMError | None = None
