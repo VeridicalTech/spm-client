@@ -17,7 +17,7 @@ permissions:
 jobs:
   publish:
     runs-on: ubuntu-24.04
-    environment: PyPI
+    environment: release
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
