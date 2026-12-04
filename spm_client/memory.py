@@ -458,6 +458,91 @@ class AsyncSPMMemoryClient:
         assert last is not None
         raise last
 
+    # -- owner control, hand-off and operations (2026-12) -------------
+    async def lesson_list(self, *, state: str = "pending", user_partition: str | None = None) -> dict[str, Any]:
+        return await self.call("lesson_list", {"state": state, "user_partition": self._partition(user_partition)})
+
+    async def lesson_propose(self, *, text: str, user_partition: str | None = None, applies_to: str = "",
+                     evidence_ids: Sequence[str] = ()) -> dict[str, Any]:
+        return await self.call("lesson_propose", {
+            "text": text, "user_partition": self._partition(user_partition),
+            "applies_to": applies_to, "evidence_ids": list(evidence_ids),
+        })
+
+    async def lesson_review(self, *, source_id: str, action: str, target_partition: str = "",
+                      note: str = "") -> dict[str, Any]:
+        return await self.call("lesson_review", {
+            "source_id": source_id, "action": action,
+            "target_partition": target_partition, "note": note,
+        })
+
+    async def session_commit(self, *, session_id: str, summary: str, turns: Sequence[dict[str, str]],
+                        user_partition: str | None = None) -> dict[str, Any]:
+        return await self.call("session_commit", {
+            "session_id": session_id, "summary": summary, "turns": list(turns),
+            "user_partition": self._partition(user_partition),
+        })
+
+    async def session_distill(self, *, summary_source_id: str, user_partition: str | None = None,
+                         max_lessons: int = 5) -> dict[str, Any]:
+        return await self.call("session_distill", {
+            "summary_source_id": summary_source_id, "max_lessons": max_lessons,
+            "user_partition": self._partition(user_partition),
+        })
+
+    async def skill_list(self, *, state: str = "published") -> dict[str, Any]:
+        return await self.call("skill_list", {"state": state})
+
+    async def skill_apply(self, *, source_id: str, inputs: Mapping[str, str] | None = None) -> dict[str, Any]:
+        return await self.call("skill_apply", {"source_id": source_id, "inputs": dict(inputs or {})})
+
+    async def skill_create(self, *, name: str, description: str, body: str,
+                      user_partition: str | None = None) -> dict[str, Any]:
+        return await self.call("skill_create", {
+            "name": name, "description": description, "body": body,
+            "user_partition": self._partition(user_partition),
+        })
+
+    async def skill_publish(self, *, source_id: str) -> dict[str, Any]:
+        return await self.call("skill_publish", {"source_id": source_id})
+
+    async def team_list(self) -> dict[str, Any]:
+        return await self.call("team_list", {})
+
+    async def team_create(self, *, name: str) -> dict[str, Any]:
+        return await self.call("team_create", {"name": name})
+
+    async def team_add_member(self, *, team_id: str, actor_id: str, role: str = "member") -> dict[str, Any]:
+        return await self.call("team_member_add", {"team_id": team_id, "actor_id": actor_id, "role": role})
+
+    async def team_add_partition(self, *, team_id: str, partition: str) -> dict[str, Any]:
+        return await self.call("team_partition_add", {"team_id": team_id, "partition": partition})
+
+    async def agent_heartbeat(self, *, actor_id: str, status: str = "online") -> dict[str, Any]:
+        return await self.call("agent_heartbeat", {"actor_id": actor_id, "status": status})
+
+    async def agent_list(self) -> dict[str, Any]:
+        return await self.call("agent_list", {})
+
+    async def artifact_add(self, *, case: str, text: str, uri: str = "",
+                       user_partition: str | None = None) -> dict[str, Any]:
+        return await self.call("artifact_add", {
+            "case": case, "text": text, "uri": uri, "user_partition": self._partition(user_partition),
+        })
+
+    async def case_timeline(self, *, case: str) -> dict[str, Any]:
+        return await self.call("case_timeline", {"case": case})
+
+    async def delegate_key(self, *, scopes: Sequence[str], user_partition: str | None = None,
+                      ttl_seconds: int = 3600, depth: int = 1, team_id: str = "") -> dict[str, Any]:
+        return await self.call("delegate_key", {
+            "scopes": list(scopes), "user_partition": self._partition(user_partition),
+            "ttl_seconds": ttl_seconds, "depth": depth, "team_id": team_id,
+        })
+
+    async def usage(self) -> dict[str, Any]:
+        return await self.call("usage", {})
+
     def _partition(self, override: str | None) -> str:
         return self._config.user_partition if override is None else override
 
@@ -614,6 +699,91 @@ class SPMMemoryClient:
                 self._sleep(attempt, self._config, last.retry_after if last else None)
         assert last is not None
         raise last
+
+    # -- owner control, hand-off and operations (2026-12) -------------
+    def lesson_list(self, *, state: str = "pending", user_partition: str | None = None) -> dict[str, Any]:
+        return self.call("lesson_list", {"state": state, "user_partition": self._partition(user_partition)})
+
+    def lesson_propose(self, *, text: str, user_partition: str | None = None, applies_to: str = "",
+                     evidence_ids: Sequence[str] = ()) -> dict[str, Any]:
+        return self.call("lesson_propose", {
+            "text": text, "user_partition": self._partition(user_partition),
+            "applies_to": applies_to, "evidence_ids": list(evidence_ids),
+        })
+
+    def lesson_review(self, *, source_id: str, action: str, target_partition: str = "",
+                      note: str = "") -> dict[str, Any]:
+        return self.call("lesson_review", {
+            "source_id": source_id, "action": action,
+            "target_partition": target_partition, "note": note,
+        })
+
+    def session_commit(self, *, session_id: str, summary: str, turns: Sequence[dict[str, str]],
+                        user_partition: str | None = None) -> dict[str, Any]:
+        return self.call("session_commit", {
+            "session_id": session_id, "summary": summary, "turns": list(turns),
+            "user_partition": self._partition(user_partition),
+        })
+
+    def session_distill(self, *, summary_source_id: str, user_partition: str | None = None,
+                         max_lessons: int = 5) -> dict[str, Any]:
+        return self.call("session_distill", {
+            "summary_source_id": summary_source_id, "max_lessons": max_lessons,
+            "user_partition": self._partition(user_partition),
+        })
+
+    def skill_list(self, *, state: str = "published") -> dict[str, Any]:
+        return self.call("skill_list", {"state": state})
+
+    def skill_apply(self, *, source_id: str, inputs: Mapping[str, str] | None = None) -> dict[str, Any]:
+        return self.call("skill_apply", {"source_id": source_id, "inputs": dict(inputs or {})})
+
+    def skill_create(self, *, name: str, description: str, body: str,
+                      user_partition: str | None = None) -> dict[str, Any]:
+        return self.call("skill_create", {
+            "name": name, "description": description, "body": body,
+            "user_partition": self._partition(user_partition),
+        })
+
+    def skill_publish(self, *, source_id: str) -> dict[str, Any]:
+        return self.call("skill_publish", {"source_id": source_id})
+
+    def team_list(self) -> dict[str, Any]:
+        return self.call("team_list", {})
+
+    def team_create(self, *, name: str) -> dict[str, Any]:
+        return self.call("team_create", {"name": name})
+
+    def team_add_member(self, *, team_id: str, actor_id: str, role: str = "member") -> dict[str, Any]:
+        return self.call("team_member_add", {"team_id": team_id, "actor_id": actor_id, "role": role})
+
+    def team_add_partition(self, *, team_id: str, partition: str) -> dict[str, Any]:
+        return self.call("team_partition_add", {"team_id": team_id, "partition": partition})
+
+    def agent_heartbeat(self, *, actor_id: str, status: str = "online") -> dict[str, Any]:
+        return self.call("agent_heartbeat", {"actor_id": actor_id, "status": status})
+
+    def agent_list(self) -> dict[str, Any]:
+        return self.call("agent_list", {})
+
+    def artifact_add(self, *, case: str, text: str, uri: str = "",
+                       user_partition: str | None = None) -> dict[str, Any]:
+        return self.call("artifact_add", {
+            "case": case, "text": text, "uri": uri, "user_partition": self._partition(user_partition),
+        })
+
+    def case_timeline(self, *, case: str) -> dict[str, Any]:
+        return self.call("case_timeline", {"case": case})
+
+    def delegate_key(self, *, scopes: Sequence[str], user_partition: str | None = None,
+                      ttl_seconds: int = 3600, depth: int = 1, team_id: str = "") -> dict[str, Any]:
+        return self.call("delegate_key", {
+            "scopes": list(scopes), "user_partition": self._partition(user_partition),
+            "ttl_seconds": ttl_seconds, "depth": depth, "team_id": team_id,
+        })
+
+    def usage(self) -> dict[str, Any]:
+        return self.call("usage", {})
 
     def _partition(self, override: str | None) -> str:
         return self._config.user_partition if override is None else override

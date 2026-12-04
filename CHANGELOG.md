@@ -2,7 +2,14 @@
 
 ## Unreleased
 
+
 - `EvidenceRef.console_url` carries the console link for a source.
+
+## 0.3.0 — 2026-12-04
+
+- Add methods for lessons, sessions, skills, teams, presence, artifacts,
+  timelines, delegated keys and usage, mirroring the new MCP tools.
+- Blocking and async clients stay signature-identical.
 
 ## 0.2.3 — pre-release
 

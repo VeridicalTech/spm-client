@@ -38,6 +38,24 @@ with SPMMemoryClient(SPMConfig(api_key="spm_live_...")) as spm:
 managers. Failures raise `SPMError` with a stable `category`; retryable ones
 carry `retry_after`.
 
+## Owner control and hand-off
+
+The same client also reaches the surfaces added in 2026-12:
+
+```python
+spm.lesson_propose(text="Confirm delivery dates before quoting.", applies_to="deals")
+spm.lesson_review(source_id="lesson_...", action="promote", note="checked")
+spm.session_commit(session_id="s-1", summary="Quote review.", turns=[{"role": "user", "text": "..."}])
+spm.session_distill(summary_source_id="sess_...", max_lessons=3)
+spm.skill_apply(source_id="skill_...", inputs={"owner": "Wang"})
+spm.delegate_key(scopes=["recall", "memory:partition"], team_id="team_...", ttl_seconds=600)
+```
+
+Also available: `lesson_list`, `skill_list`, `skill_create`, `skill_publish`,
+`team_list`, `team_create`, `team_add_member`, `team_add_partition`,
+`agent_heartbeat`, `agent_list`, `artifact_add`, `case_timeline`, `usage`.
+They need the matching key scopes (read, write, audit or usage).
+
 ## Gateway (chat)
 
 ```python
