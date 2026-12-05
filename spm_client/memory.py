@@ -545,6 +545,9 @@ class AsyncSPMMemoryClient:
     async def team_add_partition(self, *, team_id: str, partition: str) -> dict[str, Any]:
         return await self.call("team_partition_add", {"team_id": team_id, "partition": partition})
 
+    async def team_delete(self, *, team_id: str) -> dict[str, Any]:
+        return await self.call("team_delete", {"team_id": team_id})
+
     async def agent_heartbeat(self, *, actor_id: str, status: str = "online") -> dict[str, Any]:
         return await self.call("agent_heartbeat", {"actor_id": actor_id, "status": status})
 
@@ -970,6 +973,9 @@ class SPMMemoryClient:
 
     def team_add_partition(self, *, team_id: str, partition: str) -> dict[str, Any]:
         return self.call("team_partition_add", {"team_id": team_id, "partition": partition})
+
+    def team_delete(self, *, team_id: str) -> dict[str, Any]:
+        return self.call("team_delete", {"team_id": team_id})
 
     def agent_heartbeat(self, *, actor_id: str, status: str = "online") -> dict[str, Any]:
         return self.call("agent_heartbeat", {"actor_id": actor_id, "status": status})

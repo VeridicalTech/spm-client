@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.3 — 2026-12-05
+
+- `team_delete` (sync and async), mirroring the new MCP tool. Memory
+  sources stay where they are.
+
 ## 0.3.2 — 2026-12-05
 
 Release plumbing only: the publish workflow now uses a PyPI token secret
