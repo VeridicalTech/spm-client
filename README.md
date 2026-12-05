@@ -40,7 +40,12 @@ carry `retry_after`.
 
 Edge windows apply before authentication: 120 requests a minute per client IP
 on `/v2`, 60 on OAuth and 30 on recovery. A `429` carries `retry_after` and the
-client waits it out before retrying. Revoking a key stops it at once,
+client waits it out before retrying.
+
+`idempotency_key` is 8–128 characters. Deleting a source that is missing or
+already purged is an answer, not an error: the result carries
+`status: "not_found"` and the id in `not_found[]`, the same shape `read` and
+`status` use, so a retry is safe. Revoking a key stops it at once,
 and OAuth tokens obtained from it die with it.
 
 ## Owner control and hand-off
