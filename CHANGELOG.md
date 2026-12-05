@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.3.2 — 2026-12-05
+
+Release plumbing only: the publish workflow now uses a PyPI token secret
+instead of trusted publishing (no publisher is configured on the project).
+
+## 0.3.1 — 2026-12-05
 
 - REST data-plane helpers with no MCP counterpart: `list_sources`,
   `edit_source`, `feedback`, `export_partition`, `import_bundle`,
