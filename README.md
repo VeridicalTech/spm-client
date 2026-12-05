@@ -39,8 +39,8 @@ managers. Failures raise `SPMError` with a stable `category`; retryable ones
 carry `retry_after`.
 
 Edge windows apply before authentication: 120 requests a minute per client IP
-on `/v2`, 60 on OAuth and 30 on recovery. A `429` carries `retry_after`; the
-gateway and the client already wait it out. Revoking a key stops it at once,
+on `/v2`, 60 on OAuth and 30 on recovery. A `429` carries `retry_after` and the
+client waits it out before retrying. Revoking a key stops it at once,
 and OAuth tokens obtained from it die with it.
 
 ## Owner control and hand-off
